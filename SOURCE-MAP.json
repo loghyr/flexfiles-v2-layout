@@ -45,6 +45,14 @@
       "the encoding registry in {{tbl-coding-ranges}})"
     ],
     [
+      "encoding types this document defines fall into two groups:",
+      "encoding types selected by this layout fall into two groups:"
+    ],
+    [
+      "See the individual encoding sections\n   for the mathematical constructions",
+      "See the individual encoding specifications\n   for the mathematical constructions"
+    ],
+    [
       "The loosely and tightly coupled locking models defined in {{Section\n2.3 of RFC8435}} apply equally to this layout type, including the use\nof anonymous stateids with loosely coupled storage devices, the\nhandling of lock and delegation stateids, and the mandatory byte range\nlock requirements for the tightly coupled model.",
       "The state and locking rules for this layout type are specified in\n{{sec-state-locking}}. Anonymous stateids and client-side lock\nenforcement follow {{sec-locking-loose}}. Storage-device state\nenforcement and mandatory byte range locking follow\n{{sec-locking-tight}}."
     ],
@@ -79,10 +87,6 @@
     [
       "The trusted stateid protocol registers data authorization, not\nopenowner, lockowner, byte-range, or delegation associations.",
       "Clients MUST retain valid metadata-server OPEN authorization for\ndata I/O and enforce share reservations locally. Before completing\na metadata-server state change that storage devices cannot\nenforce, the metadata server MUST prevent any conflicting data\naccess. For trusted grants, it MUST revoke and drain the affected\nauthorization under {{sec-tight-coupling-revocation}}. The metadata\nserver MUST NOT grant a layout if it cannot maintain the required\nOPEN/share, locking, or delegation semantics. Per-grant withdrawal\ndoes not by itself retire unrelated identities' grants or common\nlayout-control state.\n\nThe trusted stateid protocol registers data authorization, not\nopenowner, lockowner, byte-range, or delegation associations."
-    ],
-    [
-      "uses NFSv3 WRITE / READ ({{RFC1813}}) or NFSv4 READ / WRITE",
-      "uses NFSv3 WRITE / READ ({{!RFC1813}}) or NFSv4 READ / WRITE"
     ],
     [
       "The control session follows the issuer authentication, authorization,\nfeature negotiation, and server-role requirements in\n{{I-D.haynes-nfsv4-trusted-stateids}}. The requested\nEXCHGID4_FLAG_USE_PNFS_MDS bit does not authenticate the issuer.\nA separate client data session does not acquire control authority.",
@@ -459,24 +463,6 @@
       "owner": "layout",
       "level": 3,
       "sha256": "f82c05b8fa6a238e399659272191a9f163d6863133adc47c7f12fd382d2ebbee"
-    },
-    {
-      "heading": "FFV2_ENCODING_PASSTHROUGH",
-      "owner": "layout",
-      "level": 2,
-      "sha256": "4ec057ac72f35585097dfd6739062f8593f18bb0ab50929adfe575b9102412a0"
-    },
-    {
-      "heading": "FFV2_ENCODING_REPLICATED",
-      "owner": "layout",
-      "level": 2,
-      "sha256": "64e4c9f4a47c49fc8933d3bae423a0165f576ec9f908ae34d08b66854637b9ab"
-    },
-    {
-      "heading": "Comparison of Encoding Types",
-      "owner": "layout",
-      "level": 2,
-      "sha256": "9d24583532c188fabb7e40fc124cd41608d534d5016b3ca01afa798ec3117500"
     },
     {
       "heading": "Flexible File Version 2 Layout Type Return",

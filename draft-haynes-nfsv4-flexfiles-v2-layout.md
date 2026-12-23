@@ -50,6 +50,16 @@ normative:
     date: '2026-12-23'
     target: https://github.com/loghyr/flexfiles-v2-encoding-registry
     display: ENCODINGS
+  I-D.haynes-nfsv4-flexfiles-v2-linux-md-raid:
+    title: Linux md RAID Encoding for the Flexible File Version 2 Layout Type
+    author:
+    - ins: T. Haynes
+      name: Thomas Haynes
+    seriesinfo:
+      Internet-Draft: draft-haynes-nfsv4-flexfiles-v2-linux-md-raid-00
+    date: '2026-12-23'
+    target: https://github.com/loghyr/flexfiles-v2-linux-md-raid
+    display: LINUX-MD
   I-D.haynes-nfsv4-flexfiles-v2-mojette:
     title: Mojette Transform Encodings for the Flexible File Version 2 Layout
       Type
@@ -61,6 +71,26 @@ normative:
     date: '2026-12-23'
     target: https://github.com/loghyr/flexfiles-v2-mojette
     display: MOJETTE
+  I-D.haynes-nfsv4-flexfiles-v2-passthrough:
+    title: PASSTHROUGH Encoding for the Flexible File Version 2 Layout Type
+    author:
+    - ins: T. Haynes
+      name: Thomas Haynes
+    seriesinfo:
+      Internet-Draft: draft-haynes-nfsv4-flexfiles-v2-passthrough-00
+    date: '2026-12-23'
+    target: https://github.com/loghyr/flexfiles-v2-passthrough
+    display: PASSTHROUGH
+  I-D.haynes-nfsv4-flexfiles-v2-replicated:
+    title: REPLICATED Encoding for the Flexible File Version 2 Layout Type
+    author:
+    - ins: T. Haynes
+      name: Thomas Haynes
+    seriesinfo:
+      Internet-Draft: draft-haynes-nfsv4-flexfiles-v2-replicated-00
+    date: '2026-12-23'
+    target: https://github.com/loghyr/flexfiles-v2-replicated
+    display: REPLICATED
   I-D.haynes-nfsv4-flexfiles-v2-rs-vandermonde:
     title: Reed-Solomon Vandermonde Encoding for the Flexible File Version 2
       Layout Type
@@ -72,6 +102,16 @@ normative:
     date: '2026-12-23'
     target: https://github.com/loghyr/flexfiles-v2-rs-vandermonde
     display: RS
+  I-D.haynes-nfsv4-flexfiles-v2-xor-parity:
+    title: XOR Parity Encoding for the Flexible File Version 2 Layout Type
+    author:
+    - ins: T. Haynes
+      name: Thomas Haynes
+    seriesinfo:
+      Internet-Draft: draft-haynes-nfsv4-flexfiles-v2-xor-parity-00
+    date: '2026-12-23'
+    target: https://github.com/loghyr/flexfiles-v2-xor-parity
+    display: XOR
   I-D.haynes-nfsv4-trusted-stateids:
     title: pNFS Trusted Stateid Control Protocol
     author:
@@ -128,7 +168,7 @@ submissiontype: IETF
 
 --- abstract
 
-This document specifies the Flexible File Version 2 Layout Type, device addressing, coupling, layout lifecycle, and the PASSTHROUGH and REPLICATED encodings.
+This document specifies the Flexible File Version 2 Layout Type, device addressing, coupling, and layout lifecycle.
 It is part of a family of specifications extending Parallel NFS
 (pNFS), which separates metadata management from data access.
 
@@ -226,7 +266,7 @@ Semantically, however, the flexible file v2 layout is a superset
 of the flexible file v1 layout: any flexible file v1 layout has
 a natural flexible file v2 layout representation using a single
 FFV2_ENCODING_PASSTHROUGH mirror (see
-{{sec-encoding-passthrough}}), with the flexible file v1 layout's
+{{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-passthrough}}), with the flexible file v1 layout's
 data servers mapped into ffv2_stripes4 and the flexible file v1
 layout's layout-level ffl_stripe_unit mapped into per-mirror
 ffv2m_striping_unit_size and ffv2m_striping.  The reverse does
@@ -1637,22 +1677,22 @@ The ffv2_encoding_type4 (see {{fig-ffv2_encoding_type4}}) encompasses
 a new IANA registry for 'Flexible File Version 2 Layout Type Erasure Coding
 Type Registry'.  I.e., instead of defining a new Layout Type for
 each erasure coding, we define a new Erasure Encoding Type.  The
-encoding types this document defines fall into two groups:
+encoding types selected by this layout fall into two groups:
 
 -  FFV2_ENCODING_PASSTHROUGH is the non-chunked, non-integrity
    on-ramp from flexible file v1 layout.  It uses NFSv3 WRITE / READ
    or NFSv4 READ / WRITE directly against each replica's data server.
    No CHUNK_WRITE, no CHUNK_READ, no per-chunk CRC.  See
-   {{sec-encoding-passthrough}}.
+   {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-passthrough}}.
 
 -  Every other standards-track encoding (any FFV2_ENCODING_*
    value other than FFV2_ENCODING_PASSTHROUGH; see
-   {{Section 7 of I-D.haynes-nfsv4-flexfiles-v2-encoding-registry}}) uses the chunk operations specified in {{Section 11 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}:
+   {{Section 6 of I-D.haynes-nfsv4-flexfiles-v2-encoding-registry}}) uses the chunk operations specified in {{Section 11 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}:
    in particular CHUNK_WRITE and CHUNK_READ, which carry the per-chunk checksum this
    version of the layout type relies on for end-to-end integrity.
    The encoding type selects how chunks are produced from
    application data; the wire and the storage device are the
-   same in every case.  See the individual encoding sections
+   same in every case.  See the individual encoding specifications
    for the mathematical constructions of each encoding and for
    the wire-compatibility relationships among the Galois Field
    GF(2^8) family.
@@ -1662,7 +1702,7 @@ intended scope -- Standards Track, Experimental, Vendor (open),
 and Private / proprietary -- with different allocation policies
 per range, so that vendors can assign encoding values without
 consuming standards-track codepoints.  See
-{{Section 7 of I-D.haynes-nfsv4-flexfiles-v2-encoding-registry}} and the accompanying prose in
+{{Section 6 of I-D.haynes-nfsv4-flexfiles-v2-encoding-registry}} and the accompanying prose in
 {{iana-considerations}} for the range assignments and allocation
 policies.
 
@@ -1733,13 +1773,13 @@ those sections is:
 
 | Value | Encoding type                        | Description                                              | Section                        |
 |------:|--------------------------------------|----------------------------------------------------------|--------------------------------|
-| 1     | FFV2_ENCODING_PASSTHROUGH            | On-ramp from the flexible file v1 layout; direct NFSv3/v4 I/O, no chunk envelope | {{sec-encoding-passthrough}}   |
+| 1     | FFV2_ENCODING_PASSTHROUGH            | On-ramp from the flexible file v1 layout; direct NFSv3/v4 I/O, no chunk envelope | {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-passthrough}}   |
 | 2     | FFV2_ENCODING_MOJETTE_SYSTEMATIC     | Discrete Radon projections, systematic (data shards passed through) | {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-mojette}}       |
 | 3     | FFV2_ENCODING_MOJETTE_NON_SYSTEMATIC | Discrete Radon projections, non-systematic (all shards transformed) | {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-mojette}}       |
 | 4     | FFV2_ENCODING_RS_VANDERMONDE         | Reed-Solomon Vandermonde over GF(2^8); arbitrary (k, m)  | {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-rs-vandermonde}}            |
-| 5     | FFV2_ENCODING_REPLICATED               | Chunked replication; N-way redundancy at N x storage      | {{sec-encoding-replicated}}      |
-| 6     | FFV2_ENCODING_XOR_PARITY             | Single-parity RAID-5 shape; k + 1, m=1, pure XOR            | {{Section 4 of I-D.haynes-nfsv4-flexfiles-v2-encoding-registry}}    |
-| 7     | FFV2_ENCODING_LINUX_MD_RAID          | Linux md/raid6 P + Q double-parity; k + 2, m=2, GF(2^8)       | {{Section 5 of I-D.haynes-nfsv4-flexfiles-v2-encoding-registry}} |
+| 5     | FFV2_ENCODING_REPLICATED               | Chunked replication; N-way redundancy at N x storage      | {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-replicated}}      |
+| 6     | FFV2_ENCODING_XOR_PARITY             | Single-parity RAID-5 shape; k + 1, m=1, pure XOR            | {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-xor-parity}}    |
+| 7     | FFV2_ENCODING_LINUX_MD_RAID          | Linux md/raid6 P + Q double-parity; k + 2, m=2, GF(2^8)       | {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-linux-md-raid}} |
 {: #tbl-encoding-type-sections title="Encoding type value to section mapping"}
 
 ### Encoding Type Interoperability {#encoding-type-interoperability}
@@ -2237,7 +2277,7 @@ The (data, parity) tuple is interpreted per encoding type:
 -  Erasure encoding types (FFV2_ENCODING_RS_VANDERMONDE,
    FFV2_ENCODING_MOJETTE_SYSTEMATIC,
    FFV2_ENCODING_MOJETTE_NON_SYSTEMATIC, and any future types
-   subsequently registered in the encoding registry in {{Section 7 of I-D.haynes-nfsv4-flexfiles-v2-encoding-registry}}) use ffv2dp_data >= 2 and ffv2dp_parity >= 1.
+   subsequently registered in the encoding registry in {{Section 6 of I-D.haynes-nfsv4-flexfiles-v2-encoding-registry}}) use ffv2dp_data >= 2 and ffv2dp_parity >= 1.
 
 ## ffv2_stripes4
 
@@ -3274,131 +3314,6 @@ if one is available for the file.  If no proxy server is available, the
 client MUST wait for the metadata server to complete resilvering
 and re-issue LAYOUTGET rather than attempt to route the I/O
 through the metadata server.
-
-# FFV2_ENCODING_PASSTHROUGH {#sec-encoding-passthrough}
-
-FFV2_ENCODING_PASSTHROUGH is the on-ramp from the flexible file v1 layout ({{RFC8435}})
-into the flexible file v2 layout.  A PASSTHROUGH mirror points at the
-file's bytes as they exist on the data server, without the
-chunk envelope, checksum header, or chunk_guard4 fields that the
-encoded types use.  Client I/O against a PASSTHROUGH mirror
-uses NFSv3 WRITE / READ ({{RFC1813}}) or NFSv4 READ / WRITE
-({{RFC8881}}) directly -- not CHUNK_WRITE / CHUNK_READ.
-
-PASSTHROUGH provides:
-
--  Replication of data across N data servers, exactly as flexible file v1 layout
-   does.  Clients write to every replica; clients read from any
-   one.  N-way redundancy tolerates up to N-1 replica losses.
--  Zero encoding compute at the client and zero chunk-metadata
-   overhead at the server.  The on-disk format is the file
-   itself.
--  Compatibility with files that already exist outside flexible file v2 layout.
-   A PASSTHROUGH mirror can be created over an existing
-   file without rewriting it.
-
-PASSTHROUGH does NOT provide:
-
--  Per-chunk integrity.  There is no checksum on the data path.
-   Silent corruption is undetectable without out-of-band
-   tooling (e.g., comparing checksums across replicas).
--  Chunk-grained repair.  The repair unit is the whole file:
-   resilvering picks a trusted replica and replicates it end
-   to end to the affected replica(s).
--  The concurrent writer disambiguation that chunk_guard4
-   provides for encoded types.
-
-PASSTHROUGH is RECOMMENDED for the assimilation, migration, and
-heterogeneous-mirror use cases described in
-{{sec-heterogeneous-mirrors}}.  New deployments that do not
-need a flexible file v1 layout on-ramp SHOULD use FFV2_ENCODING_REPLICATED for
-the integrity guarantees described in
-{{sec-encoding-replicated}}.
-
-# FFV2_ENCODING_REPLICATED {#sec-encoding-replicated}
-
-FFV2_ENCODING_REPLICATED is the chunked-with-integrity peer of
-PASSTHROUGH.  The chunk produced for each replica is the
-application data verbatim -- no transform, no parity shards --
-but it travels on the wire and is stored on the data server
-through CHUNK_WRITE / CHUNK_READ and so carries every integrity
-property the encoded encoding types carry.
-
-What FFV2_ENCODING_REPLICATED keeps from the mirror model:
-
--  Zero encoding compute at the client.  Each replica's chunk is
-   the input bytes; there is no transform to apply on write and
-   nothing to decode on read.
--  Storage cost of N x payload, where N is the replica count.
-   Mirroring trades storage for redundancy without the
-   reconstruction machinery that erasure coding requires.
--  Reading any one intact replica is sufficient.  If a replica
-   fails to verify (see below), the client tries another.
-
-What FFV2_ENCODING_REPLICATED adds beyond PASSTHROUGH, by virtue
-of using CHUNK_WRITE and CHUNK_READ:
-
--  Per-chunk checksum on write and on read.  The CRC is computed
-   by the client over the chunk header and chunk payload with
-   the checksum field itself treated as zero
-   ({{Section 10.7 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}), sent on the wire with the chunk,
-   recomputed by the data server before storing, and
-   recomputed again from disk by the data server on every
-   CHUNK_READ.  Wire-level bit flips are caught before the
-   chunk is stored; on-disk bit rot is caught the next time
-   the chunk is read.
--  Per-chunk repair granularity.  When one replica's CRC fails
-   to verify and another replica's verifies, the repair unit
-   is the chunk, not the file: CHUNK_READ the good replica,
-   CHUNK_WRITE to the bad replica, done.  No whole-file
-   resilvering is required.
--  Per-chunk concurrent writer disambiguation.  Mirrored
-   writes carry the same chunk_guard4 ({{Section 10.2 of I-D.haynes-nfsv4-flexfiles-v2-chunks}})
-   the erasure encoding types do.  Two clients racing to write
-   the same offset of the same file fan out to every replica
-   with a guard pair (generation, owning-client short-id) per
-   chunk; the CHUNK_FINALIZE step resolves which writer's
-   chunk wins and the other writer observes a deterministic
-   loss instead of an unresolved split-mirror.
-
-What FFV2_ENCODING_REPLICATED is for: files where the deployment
-wants integrity and replication without the storage savings or
-the reconstruction story of erasure coding.  Small files that
-do not exceed a single stripe, files whose access pattern is
-read-mostly and where the N x storage cost is acceptable, and
-files where the operator prefers the simplicity of "any one
-replica is the file" over "k of (k + m) shards reconstruct the
-file."  The coding choice is per-file; a deployment can mix
-mirrored and erasure-coded files in the same namespace and
-pick whichever fits each file's profile.
-
-What FFV2_ENCODING_REPLICATED is not: a substitute for erasure
-coding when storage efficiency or multi-replica fault tolerance
-matters.  An N-way mirror tolerates up to N-1 replica losses
-but costs N x the payload; a (k, m) erasure coding tolerates m
-losses at (k + m)/k x the payload.  Both have per-chunk
-integrity under this document; the choice is the
-cost-vs-tolerance one.
-
-# Comparison of Encoding Types
-
-| Property | Reed-Solomon | Mojette Systematic | Mojette Non-Systematic |
-|---
-| Maximum Distance Separable guarantee | Yes | Yes (Katz) | Yes (Katz) |
-| Shard sizes | Uniform | Variable | Variable |
-| Reconstruction cost | O(k^3) shard ops<br>(matrix inversion) | O(m*k*P*Q) grid ops (peeling) | O(m*k*P*Q) grid ops (peeling) |
-| Healthy read cost | Zero | Zero | Full decode |
-| GF operations | Yes (GF(2^8)) | No | No |
-{: #tbl-encoding-comparison title="Comparison of erasure encoding types"}
-
-Reed-Solomon uses uniform shard sizes and GF(2^8) operations.
-Mojette systematic provides zero-cost healthy reads with variable
-parity shard sizes; reconstruction cost scales as O(m * k) rather
-than O(k^3).  Mojette non-systematic encodes all k + m shards as
-projections, providing constant decode cost regardless of failure
-count at a higher baseline read cost than systematic.  The choice
-among these is a deployment decision driven by workload
-characteristics and operational priorities.
 
 #  Flexible File Version 2 Layout Type Return {#sec-layouthint}
 
