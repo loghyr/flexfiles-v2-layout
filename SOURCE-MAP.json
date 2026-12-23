@@ -43,6 +43,46 @@
     [
       "the IANA registry established by\n   this document)",
       "the encoding registry in {{tbl-coding-ranges}})"
+    ],
+    [
+      "The loosely and tightly coupled locking models defined in {{Section\n2.3 of RFC8435}} apply equally to this layout type, including the use\nof anonymous stateids with loosely coupled storage devices, the\nhandling of lock and delegation stateids, and the mandatory byte range\nlock requirements for the tightly coupled model.",
+      "The state and locking rules for this layout type are specified in\n{{sec-state-locking}}. Anonymous stateids and client-side lock\nenforcement follow {{sec-locking-loose}}. Storage-device state\nenforcement and mandatory byte range locking follow\n{{sec-locking-tight}}."
+    ],
+    [
+      "###  Loosely Coupled Locking Model\n",
+      "###  Loosely Coupled Locking Model {#sec-locking-loose}\n"
+    ],
+    [
+      "###  Tightly Coupled Locking Model\n",
+      "###  Tightly Coupled Locking Model {#sec-locking-tight}\n"
+    ],
+    [
+      "Tight coupling uses a control protocol between the metadata server\nand storage devices. The general open, share, lock, and delegation\nresponsibilities in {{Section 2.3.2 of RFC8435}} remain applicable.",
+      "Tight coupling uses a control protocol between the metadata server\nand storage devices. The metadata server manages OPEN/share state,\nbyte range locks, and delegation recalls. A backend protocol that\naccepts OPEN, lock, or delegation stateids on data I/O MUST convey\nthe applicable associations and changes:\n\n- OPEN state binds the authorized file, client, and openowner to\n  access and share-deny modes.\n- OPEN_DOWNGRADE and CLOSE update or retire the affected\n  association without withdrawing unrelated grants.\n- An advisory lock stateid accepted on data I/O identifies its\n  corresponding OPEN state.\n- Mandatory locks identify the client, openowner, lockowner,\n  range, and lock type at every storage device that can receive\n  I/O.\n- A delegation stateid accepted on data I/O identifies its\n  filehandle and delegation type; recall can invalidate that\n  association.\n- TEST_STATEID is handled by the metadata server. FREE_STATEID\n  retires the corresponding storage-device association when one\n  exists.\n\nThe backend protocol MUST synchronize storage-device state loss or\nlease expiry. Metadata-server revocation or lease expiry MUST\nwithdraw affected authorization or fence access.\n"
+    ],
+    [
+      "- ffv2ds_deviceid names the data server; see the flexible\n  file v1 layout ({{RFC8435}}) for the deviceid model this\n  layout inherits.",
+      "- ffv2ds_deviceid is the opaque deviceid4 value used with\n  GETDEVICEINFO to obtain the address and protocol capabilities\n  specified in {{sec-ff_device_addr4}}. Its scope and lifetime\n  follow the pNFS device-ID rules in {{Section 12.2.10 of RFC8881}}."
+    ],
+    [
+      "The ffv2_file_info4 is a new structure that resolves the\nstateid-vs-fh_vers pairing issue discussed in {{Section 5.1 of\nRFC8435}}.  In {{RFC8435}}'s flexible file v1 layout, a singleton\nffv2ds_stateid was paired with an ffv2ds_fh_vers array, forcing every\nfh_vers on a data server to share one stateid.  In\n{{fig-ffv2_file_info4}} each fh_vers has its own stateid alongside it.",
+      "Each ffv2_file_info4 entry associates ffv2fi_fh_vers with\nffv2fi_stateid, as shown in {{fig-ffv2_file_info4}}. Different\nfilehandles for a data server can therefore use different stateids."
+    ],
+    [
+      "The\nffv2_striping4 enum (FFV2_STRIPING_NONE / _SPARSE / _DENSE)\ninherits its meaning from {{Section 13.3 of RFC8881}} and\n{{Section 5.1 of RFC8435}}; the flexible file v2 layout\nevolution is that the striping mode is a per-mirror decision\nrather than a per-layout one.",
+      "The ffv2_striping4 values FFV2_STRIPING_NONE, FFV2_STRIPING_SPARSE,\nand FFV2_STRIPING_DENSE and their logical-to-physical offset\nmappings are defined in {{sec-striping}}. Each mirror selects its\nown striping mode and stripe-unit size."
+    ],
+    [
+      "All I/O operations to the storage device are done using the anonymous\nstateid.",
+      "For NFSv4 I/O to a loosely coupled storage device, the client uses\nthe anonymous stateid."
+    ],
+    [
+      "The trusted stateid protocol registers data authorization, not\nopenowner, lockowner, byte-range, or delegation associations.",
+      "Clients MUST retain valid metadata-server OPEN authorization for\ndata I/O and enforce share reservations locally. Before completing\na metadata-server state change that storage devices cannot\nenforce, the metadata server MUST prevent any conflicting data\naccess. For trusted grants, it MUST revoke and drain the affected\nauthorization under {{sec-tight-coupling-revocation}}. The metadata\nserver MUST NOT grant a layout if it cannot maintain the required\nOPEN/share, locking, or delegation semantics. Per-grant withdrawal\ndoes not by itself retire unrelated identities' grants or common\nlayout-control state.\n\nThe trusted stateid protocol registers data authorization, not\nopenowner, lockowner, byte-range, or delegation associations."
+    ],
+    [
+      "uses NFSv3 WRITE / READ ({{RFC1813}}) or NFSv4 READ / WRITE",
+      "uses NFSv3 WRITE / READ ({{!RFC1813}}) or NFSv4 READ / WRITE"
     ]
   ],
   "publication_wording_rules": [
