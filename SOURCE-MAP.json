@@ -632,5 +632,59 @@
       "owner": "layout",
       "treatment": "domain terms duplicated in chunks"
     }
+  ],
+  "protocol_rewrites": [
+    [
+      "The two models are not interchangeable here.  Loose coupling\nserves FFV2_ENCODING_PASSTHROUGH mirrors and NFSv3 storage\ndevices; every other encoding type requires a tight coupling\ncontrol protocol, because the chunk lifecycle depends on a\nmetadata-server-registered stateid and on the writer identity the\nstorage device checks against it ({{sec-ff_device_addr4}} states\nthe rule and {{sec-CHUNK_WRITE}} the dependency).  A deployment\nthat offers only loosely coupled storage devices can serve no\nencoding but PASSTHROUGH.\n\n",
+      "Encoding support and coupling are independent. A mirror using\nCHUNK operations requires an NFSv4.2 storage device implementing\nthose operations, regardless of its coupling model. NFSv3 storage\ndevices can serve only PASSTHROUGH mirrors. Loose coupling uses\nsynthetic credentials and anonymous data stateids; tight coupling\nuses the selected stateid control protocol. Neither an erasure\nencoding nor CHUNK support alone requires tight coupling.\n\n"
+    ],
+    [
+      "Three additional constraints narrow the valid set of",
+      "Two additional constraints narrow the valid set of"
+    ],
+    [
+      "-  When a mirror's encoding type uses CHUNK operations, the\n   corresponding storage device MUST be advertised with\n   ffv2dv_coupling having at least one tight coupling flag set\n   (FFV2_COUPLING_TIGHTLY_COUPLED or\n   FFV2_COUPLING_TRUSTED_STATEID, or both).  The chunk\n   lifecycle depends on the metadata-server-registered data\n   authorization stateid and the per-client identity conveyed to the data\n   server ({{sec-CHUNK_WRITE}}); a synthetic-uid-only storage\n   device has neither the trust-table entry required to\n   validate a presented stateid nor the client-id binding\n   required to authorize the writer, and therefore cannot\n   serve a non-PASSTHROUGH mirror.\n\nPASSTHROUGH is the only encoding that admits loose coupling\n(FFV2_COUPLING_SYNTHETIC_UIDS); every non-PASSTHROUGH encoding\nrequires ffv2dv_version = 4, ffv2dv_minorversion = 2, and at\nleast one tight coupling flag set in ffv2dv_coupling.\n",
+      "A mirror using CHUNK operations requires ffv2dv_version = 4 and\nffv2dv_minorversion = 2, with support for the required operations.\nIt MAY use FFV2_COUPLING_SYNTHETIC_UIDS or either tight coupling\nmodel. The selected coupling determines data authorization and\nfencing; it does not select which encoding can run.\n"
+    ],
+    [
+      "   under any coupling; a chunked mirror is always on a\n   tightly coupled storage device.",
+      "   under any coupling. Chunked mirrors can also use either\n   coupling model when the storage device supports the required\n   NFSv4.2 operations."
+    ],
+    [
+      "device can serve it -- every entry carrying\nFFV2_COUPLING_SYNTHETIC_UIDS for a non-PASSTHROUGH mirror, for\ninstance --",
+      "device can serve it -- every entry using NFSv3 or NFSv4.1\nfor a chunked mirror, for instance --"
+    ],
+    [
+      "For backend-only coupling, the backend protocol supplies equivalent\nwriter-identity validation.",
+      "For loose coupling, the metadata server assigns distinct writer\nidentifiers to concurrent writers of a file. Clients MUST use their\nassigned identifiers, but the anonymous stateid does not provide an\nauthenticated writer binding. The data server checks synthetic\ncredentials, file permissions, owner/guard consistency, and the\noriginating context specified in {{sec-system-model-retention-scope}}.\nA writer identifier is not an authorization credential. The metadata\nserver MUST NOT reassign an identifier while its private generations\nor custody remain unsettled.\n\nFor backend-only coupling, the backend protocol supplies equivalent\nwriter-identity validation."
+    ],
+    [
+      "then it MUST support all of the operations\nin {{tbl-protocol-ops}}.",
+      "then it MUST support the client CHUNK operations and the CHUNK_ESCROW\noperations in {{sec-new-ops}}. Imported trusted stateid operations\nare required only when FFV2_COUPLING_TRUSTED_STATEID is selected;\nCHUNK support alone does not require them."
+    ],
+    [
+      "It is RECOMMENDED to implement common access control methods at the",
+      "For a loosely coupled chunked data file, the data server MUST\nserialize a fencing change to the synthetic owner/group with CHUNK\nadmission. Before returning success for that change, it MUST prevent\nnew operations using the invalidated credentials and complete or\nterminate all CHUNK operations already admitted under them. This is\nthe chunk-file drain barrier; it is an additional requirement of the\nCHUNK protocol, not a consequence of ordinary NFS SETATTR alone.\n\nThe metadata server MUST establish that barrier on every affected\nstorage device before transferring custody or allowing conflicting\naccess. Rotating shared synthetic credentials fences all clients\nusing them. The metadata server MUST NOT distribute replacement\ncredentials for conflicting access until required settlement is\ncomplete. A device that cannot be fenced and drained MUST remain\nexcluded until those requirements can be met before reintroduction.\nFencing does not release chunk locks, discard private generations,\nor choose a transaction outcome. The metadata server uses the CHUNK\nescrow and repair operations to preserve custody and settle retained\nstate after the barrier.\n\nIt is RECOMMENDED to implement common access control methods at the"
+    ],
+    [
+      "For loose coupling and an NFSv4 storage device (necessarily a\nPASSTHROUGH mirror per {{sec-ff_device_addr4}}, since non-PASSTHROUGH\nencodings require tight coupling), the client MUST\nuse the anonymous stateid",
+      "For loose coupling and an NFSv4 storage device, including one\nserving chunked encodings over NFSv4.2, the client MUST use the\nanonymous stateid"
+    ],
+    [
+      "CHUNK protocol, not a consequence of ordinary NFS SETATTR alone.\n",
+      "CHUNK protocol, not a consequence of ordinary NFS SETATTR alone.\nThe fencing change MUST use an authenticated metadata-server control\ncontext authorized for the file. Before replying, the data server\nMUST atomically transfer affected client-held locks into durable,\nissuer-owned unassigned custody, without an unlocked interval. It\nMUST retain the originating private-owner associations, required\npredecessors, and the completed file fencing generation. Existing\nnamed escrow custody retains its identity. These records MUST\nsurvive to the durability floor of the held locks and retained data.\nCHUNK_ESCROW_ENUMERATE exposes the unassigned ranges after recovery;\nCHUNK_ESCROW_INSTALL names them under the current authorized issuer\nincarnation before adoption. This transition does not itself grant\naccess to a replacement client or settle a private generation.\n"
+    ],
+    [
+      "For a loosely coupled chunked data file, the data server MUST\nserialize a fencing change to the synthetic owner/group with CHUNK\nadmission.",
+      "For a loosely coupled chunked data file, a synthetic-credential\nfence MUST replace both the synthetic owner and group with fresh\nvalues in one SETATTR. Those values MUST NOT re-enable credentials\nof any still-possible obsolete request. The data server MUST\nserialize the fence with all CHUNK admission for that file and\nretire every old file-generation context, including readers and\nwriters. It MUST advance a persistent file fencing generation\natomically with the change, so the new value remains distinguishable\nacross restart. A partial owner/group change does not establish this\nwhole-file fence or its custody-transfer barrier."
+    ],
+    [
+      "context authorized for the file. Before replying, the data server\nMUST atomically transfer",
+      "context authorized for the file. That control clientid MUST be\nbound to the current issuer incarnation and an unexpired escrow\nepoch by successful CHUNK_ESCROW_TAKEOVER, including its renewal\nform. After issuer authorization and before any owner/group or\ncustody effect, the data server MUST reject an unbound, stale, or\nexpired context with NFS4ERR_STALE_MDS_EPOCH. This profile adds that\nerror to SETATTR for the chunk-file fencing change. The fence and\nan epoch advance MUST serialize so an obsolete context cannot\ncomplete a fencing change after successful takeover.\nBefore replying, the data server MUST atomically transfer"
+    ],
+    [
+      "across restart. A partial owner/group change does not establish this\nwhole-file fence or its custody-transfer barrier.",
+      "across restart. A change to either synthetic owner/group field in\nthis configured profile MUST satisfy these whole-file fencing\nrequirements. The data server MUST reject a partial rotation with\nNFS4ERR_INVAL before changing owner/group or custody state."
+    ]
   ]
 }

@@ -713,15 +713,13 @@ coupled or tightly coupled.  {{RFC8434}} describes the general
 problems facing pNFS implementations.  This document details how
 the new flexible file v2 layout addresses these issues.
 
-The two models are not interchangeable here.  Loose coupling
-serves FFV2_ENCODING_PASSTHROUGH mirrors and NFSv3 storage
-devices; every other encoding type requires a tight coupling
-control protocol, because the chunk lifecycle depends on a
-metadata-server-registered stateid and on the writer identity the
-storage device checks against it ({{sec-ff_device_addr4}} states
-the rule and {{Section 11.11 of I-D.haynes-nfsv4-flexfiles-v2-chunks}} the dependency).  A deployment
-that offers only loosely coupled storage devices can serve no
-encoding but PASSTHROUGH.
+Encoding support and coupling are independent. A mirror using
+CHUNK operations requires an NFSv4.2 storage device implementing
+those operations, regardless of its coupling model. NFSv3 storage
+devices can serve only PASSTHROUGH mirrors. Loose coupling uses
+synthetic credentials and anonymous data stateids; tight coupling
+uses the selected stateid control protocol. Neither an erasure
+encoding nor CHUNK support alone requires tight coupling.
 
 A tight coupling control protocol provides:
 
@@ -786,6 +784,55 @@ as the other clients react to the fencing, returning their layouts and
 trying to get new ones, the metadata server can hand out a new uid and
 gid to allow access.  Trusted stateid tight coupling does not
 have this limitation ({{sec-layout-revocation}}).
+
+For a loosely coupled chunked data file, a synthetic-credential
+fence MUST replace both the synthetic owner and group with fresh
+values in one SETATTR. Those values MUST NOT re-enable credentials
+of any still-possible obsolete request. The data server MUST
+serialize the fence with all CHUNK admission for that file and
+retire every old file-generation context, including readers and
+writers. It MUST advance a persistent file fencing generation
+atomically with the change, so the new value remains distinguishable
+across restart. A change to either synthetic owner/group field in
+this configured profile MUST satisfy these whole-file fencing
+requirements. The data server MUST reject a partial rotation with
+NFS4ERR_INVAL before changing owner/group or custody state. Before returning success for that change, it MUST prevent
+new operations using the invalidated credentials and complete or
+terminate all CHUNK operations already admitted under them. This is
+the chunk-file drain barrier; it is an additional requirement of the
+CHUNK protocol, not a consequence of ordinary NFS SETATTR alone.
+The fencing change MUST use an authenticated metadata-server control
+context authorized for the file. That control clientid MUST be
+bound to the current issuer incarnation and an unexpired escrow
+epoch by successful CHUNK_ESCROW_TAKEOVER, including its renewal
+form. After issuer authorization and before any owner/group or
+custody effect, the data server MUST reject an unbound, stale, or
+expired context with NFS4ERR_STALE_MDS_EPOCH. This profile adds that
+error to SETATTR for the chunk-file fencing change. The fence and
+an epoch advance MUST serialize so an obsolete context cannot
+complete a fencing change after successful takeover.
+Before replying, the data server MUST atomically transfer affected client-held locks into durable,
+issuer-owned unassigned custody, without an unlocked interval. It
+MUST retain the originating private-owner associations, required
+predecessors, and the completed file fencing generation. Existing
+named escrow custody retains its identity. These records MUST
+survive to the durability floor of the held locks and retained data.
+CHUNK_ESCROW_ENUMERATE exposes the unassigned ranges after recovery;
+CHUNK_ESCROW_INSTALL names them under the current authorized issuer
+incarnation before adoption. This transition does not itself grant
+access to a replacement client or settle a private generation.
+
+The metadata server MUST establish that barrier on every affected
+storage device before transferring custody or allowing conflicting
+access. Rotating shared synthetic credentials fences all clients
+using them. The metadata server MUST NOT distribute replacement
+credentials for conflicting access until required settlement is
+complete. A device that cannot be fenced and drained MUST remain
+excluded until those requirements can be met before reintroduction.
+Fencing does not release chunk locks, discard private generations,
+or choose a transaction outcome. The metadata server uses the CHUNK
+escrow and repair operations to preserve custody and settle retained
+state after the barrier.
 
 It is RECOMMENDED to implement common access control methods at the
 storage device file system to allow only the metadata server root
@@ -1464,7 +1511,7 @@ If ffv2dv_version equals 4, then the server MUST set ffv2dv_minorversion
 to 1 or 2, and the client MUST access the storage device using NFSv4
 with the specified minor version.
 
-Three additional constraints narrow the valid set of
+Two additional constraints narrow the valid set of
 (ffv2dv_version, ffv2dv_minorversion, ffv2dv_coupling) tuples
 for usable entries. Unavailable positions follow
 {{sec-unavailable-shards}}:
@@ -1484,23 +1531,11 @@ for usable entries. Unavailable positions follow
    NFSv4.1 storage devices cannot participate in
    trusted stateid tight coupling.
 
--  When a mirror's encoding type uses CHUNK operations, the
-   corresponding storage device MUST be advertised with
-   ffv2dv_coupling having at least one tight coupling flag set
-   (FFV2_COUPLING_TIGHTLY_COUPLED or
-   FFV2_COUPLING_TRUSTED_STATEID, or both).  The chunk
-   lifecycle depends on the metadata-server-registered data
-   authorization stateid and the per-client identity conveyed to the data
-   server ({{Section 11.11 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}); a synthetic-uid-only storage
-   device has neither the trust-table entry required to
-   validate a presented stateid nor the client-id binding
-   required to authorize the writer, and therefore cannot
-   serve a non-PASSTHROUGH mirror.
-
-PASSTHROUGH is the only encoding that admits loose coupling
-(FFV2_COUPLING_SYNTHETIC_UIDS); every non-PASSTHROUGH encoding
-requires ffv2dv_version = 4, ffv2dv_minorversion = 2, and at
-least one tight coupling flag set in ffv2dv_coupling.
+A mirror using CHUNK operations requires ffv2dv_version = 4 and
+ffv2dv_minorversion = 2, with support for the required operations.
+It MAY use FFV2_COUPLING_SYNTHETIC_UIDS or either tight coupling
+model. The selected coupling determines data authorization and
+fencing; it does not select which encoding can run.
 PASSTHROUGH itself may be advertised under any of the
 following (ffv2dv_version, ffv2dv_minorversion) tuples:
 (3, 0), (4, 1), or (4, 2); the first two of these tuples
@@ -2403,6 +2438,16 @@ READ grants also retain that binding. A metadata server can recover
 assignments after restart or withdraw and drain old grants before
 reassigning them. Reclaim does not silently change a live grant's tag.
 
+For loose coupling, the metadata server assigns distinct writer
+identifiers to concurrent writers of a file. Clients MUST use their
+assigned identifiers, but the anonymous stateid does not provide an
+authenticated writer binding. The data server checks synthetic
+credentials, file permissions, owner/guard consistency, and the
+originating context specified in {{Section 6.9 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}.
+A writer identifier is not an authorization credential. The metadata
+server MUST NOT reassign an identifier while its private generations
+or custody remain unsettled.
+
 For backend-only coupling, the backend protocol supplies equivalent
 writer-identity validation. Its allocation scope can be per file or
 layout, provided concurrent writers on the same file remain distinct.
@@ -2777,10 +2822,9 @@ registered data authorization stateid in {{sec-tight-coupling-control}}.
 A backend-only entry carries the data stateid of its selected backend
 protocol; it does not require TRUST_STATEID.
 
-For loose coupling and an NFSv4 storage device (necessarily a
-PASSTHROUGH mirror per {{sec-ff_device_addr4}}, since non-PASSTHROUGH
-encodings require tight coupling), the client MUST
-use the anonymous stateid to perform I/O on the storage device,
+For loose coupling and an NFSv4 storage device, including one
+serving chunked encodings over NFSv4.2, the client MUST use the
+anonymous stateid to perform I/O on the storage device,
 because the metadata server stateid has no meaning to a storage
 device that is not participating in the control protocol.  In
 this case the metadata server MUST set ffv2fi_stateid to the
@@ -2957,9 +3001,8 @@ valid for a given encoding type.  A client MUST NOT use a tuple
 that cannot serve the encoding the mirror names.  Where the
 storage device advertises another tuple that can serve it, the
 client uses that one.  Where no advertised tuple for the storage
-device can serve it -- every entry carrying
-FFV2_COUPLING_SYNTHETIC_UIDS for a non-PASSTHROUGH mirror, for
-instance -- the client MUST NOT issue I/O to that storage device
+device can serve it -- every entry using NFSv3 or NFSv4.1
+for a chunked mirror, for instance -- the client MUST NOT issue I/O to that storage device
 for that mirror, and reports the storage device in ffv2_ioerr4
 with de_status set to NFS4ERR_INVAL.  The client's recourse is
 the same as above: retry the GETDEVICEINFO, or fall back to doing
@@ -3741,8 +3784,9 @@ Mixed:
    FFV2_COUPLING_TRUSTED_STATEID.  A PASSTHROUGH mirror is
    the one that can be either, because
    {{sec-ff_device_addr4}} lets PASSTHROUGH be advertised
-   under any coupling; a chunked mirror is always on a
-   tightly coupled storage device.
+   under any coupling. Chunked mirrors can also use either
+   coupling model when the storage device supports the required
+   NFSv4.2 operations.
 
 # EXCHGID4_FLAG_USE_ERASURE_DS
 
@@ -3762,8 +3806,10 @@ EXCHGID4_FLAG_USE_ERASURE_DS.  I.e., EXCHGID4_FLAG_USE_ERASURE_DS can
 be used in combination with all of the pNFS flags.
 
 If the data server sets EXCHGID4_FLAG_USE_ERASURE_DS during the
-EXCHANGE_ID operation, then it MUST support all of the operations
-in {{Section 11 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}.  Further, this support is orthogonal to the
+EXCHANGE_ID operation, then it MUST support the client CHUNK operations and the CHUNK_ESCROW
+operations in {{Section 11 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}. Imported trusted stateid operations
+are required only when FFV2_COUPLING_TRUSTED_STATEID is selected;
+CHUNK support alone does not require them.  Further, this support is orthogonal to the
 Erasure Encoding Type selected.  The data server is unaware of which type
 is driving the I/O.
 
