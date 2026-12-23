@@ -470,14 +470,14 @@ proxy server:
 
 :  a peer of the metadata server, defined in
 {{I-D.haynes-nfsv4-flexfiles-v2-proxy-server}} (hereafter "the
-proxy server draft"), that admits client I/O on the metadata
+proxy server document"), that admits client I/O on the metadata
 server's behalf -- either as a translator for clients that
 cannot speak the file's native encoding, or as a proxy-mediated
 data path during whole-file move and repair operations.  A
 proxy server may have additional roles.  This document cites
-the proxy server draft only when referencing a specific rule
+the proxy server document only when referencing a specific rule
 or section within it; other mentions of "proxy server" or "the
-proxy server draft" in this document refer to the same reference
+proxy server document" in this document refer to the same reference
 without repeating the citation.
 
 recalling a layout:
@@ -1671,7 +1671,7 @@ arriving during a transition sees a single layout naming the
 proxy server rather than two layouts naming the source and
 destination encodings, and the rule that the metadata server's
 commit of a transition is a single transaction -- is specified
-in the proxy server draft
+in the proxy server document
 ({{I-D.haynes-nfsv4-flexfiles-v2-proxy-server}}), in the
 sections "Layout Shape During a Proxy Operation" and "Atomic
 commit on PROXY_DONE".  This document specifies the per-mirror
@@ -1984,7 +1984,7 @@ mirror entries have FFV2_DS_FLAGS_PROXY set on their
 ffv2_data_server4; the client directs I/O for that mirror
 to the proxy, which translates on behalf of the client.  The
 proxy server protocol itself is specified in the proxy server
-draft; this document defines only the layout flag (this bit)
+document; this document defines only the layout flag (this bit)
 that lets the metadata server mark a data-server entry as
 proxy-mediated.
 
@@ -2554,7 +2554,7 @@ Metadata-server selection for an existing file:
    existing file is a separate operation (see the
    heterogeneous mirror set primitive in
    {{sec-heterogeneous-mirrors}} and the migration paths in the
-   proxy server draft), not a consequence of a LAYOUTGET hint.  In this case
+   proxy server document), not a consequence of a LAYOUTGET hint.  In this case
    ffv2lh_supported_types is not a selection input; it is an
    admissibility check.  The metadata server issues a layout
    with the file's actual encoding and evaluates whether the
@@ -2598,7 +2598,7 @@ Fallback when no overlap exists:
        for the encoding-ignorant client that the metadata-server I/O
        fallback loses.  The proxy registration, directive, and
        credential-forwarding rules are defined in the proxy server
-       draft; this draft defines only the layout flag
+       document; this document defines only the layout flag
        (FFV2_DS_FLAGS_PROXY in
        {{sec-ffv2_ds_flags4}}) that makes the proxy visible to
        the client.
@@ -4097,7 +4097,7 @@ The layout and chunk declarations are interdependent. Extract the
 sentinel-marked declarations from both this document and
 {{I-D.haynes-nfsv4-flexfiles-v2-chunks}} and insert them into the appropriate
 parts of the NFSv4.2 XDR in {{RFC7863}}. Order declarations by their
-type dependencies before compilation; concatenating either draft
+type dependencies before compilation; concatenating either document
 to the base file is insufficient. The operation and callback
 dispatch blocks amend existing unions rather than define new ones.
 The trusted stateid protocol supplies its own declarations and
