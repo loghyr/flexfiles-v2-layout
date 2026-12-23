@@ -83,6 +83,10 @@
     [
       "uses NFSv3 WRITE / READ ({{RFC1813}}) or NFSv4 READ / WRITE",
       "uses NFSv3 WRITE / READ ({{!RFC1813}}) or NFSv4 READ / WRITE"
+    ],
+    [
+      "The control session follows the issuer authentication, authorization,\nfeature negotiation, and server-role requirements in\n{{I-D.haynes-nfsv4-trusted-stateids}}. The requested\nEXCHGID4_FLAG_USE_PNFS_MDS bit does not authenticate the issuer.\nA separate client data session does not acquire control authority.",
+      "The control-purpose negotiation and mutual authentication\nrequirements in {{I-D.haynes-nfsv4-trusted-stateids}} apply to\nimported trusted stateid and metadata-server escrow operations. The\ncontrol clientid negotiates EXCHGID4_FLAG_USE_PNFS_CONTROL with a\nrequest for the data-server role. The three imported trusted\nstateid operations additionally require\nEXCHGID4_FLAG_USE_TRUST_STATEID. The purpose bit does not\nauthenticate the issuer. A separate ordinary data-client role MUST\nuse a different clientid and its sessions; it does not acquire\ncontrol authority.\nEscrow operations retain their authorization and error-selection\nrules in {{sec-security-escrow}}."
     ]
   ],
   "publication_wording_rules": [

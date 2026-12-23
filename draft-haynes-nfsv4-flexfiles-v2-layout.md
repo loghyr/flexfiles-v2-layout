@@ -1107,11 +1107,18 @@ Entries using another coupling model retain that model's rules.
 
 ###  Control Session {#sec-tight-coupling-control-session}
 
-The control session follows the issuer authentication, authorization,
-feature negotiation, and server-role requirements in
-{{I-D.haynes-nfsv4-trusted-stateids}}. The requested
-EXCHGID4_FLAG_USE_PNFS_MDS bit does not authenticate the issuer.
-A separate client data session does not acquire control authority.
+The control-purpose negotiation and mutual authentication
+requirements in {{I-D.haynes-nfsv4-trusted-stateids}} apply to
+imported trusted stateid and metadata-server escrow operations. The
+control clientid negotiates EXCHGID4_FLAG_USE_PNFS_CONTROL with a
+request for the data-server role. The three imported trusted
+stateid operations additionally require
+EXCHGID4_FLAG_USE_TRUST_STATEID. The purpose bit does not
+authenticate the issuer. A separate ordinary data-client role MUST
+use a different clientid and its sessions; it does not acquire
+control authority.
+Escrow operations retain their authorization and error-selection
+rules in {{Section 14.4 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}.
 
 The same authenticated metadata server connection can carry escrow
 operations specified in {{Section 11 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}. Their own authority and
