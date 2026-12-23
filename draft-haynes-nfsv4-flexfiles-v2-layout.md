@@ -132,6 +132,10 @@ This document specifies the Flexible File Version 2 Layout Type, device addressi
 It is part of a family of specifications extending Parallel NFS
 (pNFS), which separates metadata management from data access.
 
+The consistency goal of the flexible file v2 layout is RAID
+consistency across the shards that make up an encoded stripe, not
+POSIX write ordering across arbitrary application writes.
+
 --- note_Note_to_Readers
 
 This is an individual submission and does not reflect Working Group
@@ -148,6 +152,10 @@ and methods of arranging data on storage devices.  {{RFC8435}} defined
 the Flexible File Version 1 Layout Type used with file-based data
 servers that are accessed using the NFS protocols: NFSv3 {{RFC1813}},
 NFSv4.0 {{RFC7530}}, NFSv4.1 {{RFC8881}}, and NFSv4.2 {{RFC7862}}.
+
+The consistency goal of the flexible file v2 layout is RAID
+consistency across the shards that make up an encoded stripe, not
+POSIX write ordering across arbitrary application writes.
 
 A metadata server that supports the Flexible File Version 2 Layout
 Type MUST be an NFSv4.2 server.  The imported trusted stateid control protocol and the
